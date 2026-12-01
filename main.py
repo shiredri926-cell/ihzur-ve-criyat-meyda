@@ -160,4 +160,136 @@ print("\n--- Top 20 Least Frequent Abstract Tokens ---")
 
 for token, count in abstract_rare:
     print(f"{token}: {count}")
-    
+
+
+    # Task 2.2 - Text Cleaning
+
+def clean_text(text):
+    doc = nlp(text)
+
+    clean_tokens = []
+
+    for token in doc:
+
+        if token.is_space:
+            continue
+
+        if token.is_stop:
+            continue
+
+        if token.is_punct:
+            continue
+
+        if token.like_url:
+            continue
+
+        if token.like_email:
+            continue
+
+        clean_tokens.append(token.text.lower())
+
+    return clean_tokens
+
+# Clean titles and abstracts separately
+
+df["clean_title_tokens"] = df["title"].apply(clean_text)
+
+df["clean_abstract_tokens"] = df["abstract"].apply(clean_text)
+# Display cleaning examples
+
+print("\n--- Text Cleaning Examples ---")
+
+print("\nTitle before cleaning:")
+print(df["title_tokens"].iloc[0])
+
+print("\nTitle after cleaning:")
+print(df["clean_title_tokens"].iloc[0])
+
+print("\nAbstract before cleaning:")
+print(df["abstract_tokens"].iloc[0])
+
+print("\nAbstract after cleaning:")
+print(df["clean_abstract_tokens"].iloc[0])
+
+# Task 2.2 - Section A
+# Total unique tokens after cleaning
+
+unique_clean_title_tokens = set(
+    token for tokens in df["clean_title_tokens"]
+    for token in tokens
+)
+
+unique_clean_abstract_tokens = set(
+    token for tokens in df["clean_abstract_tokens"]
+    for token in tokens
+)
+
+print("\n--- Total Unique Tokens After Cleaning ---")
+
+print("Title:", len(unique_clean_title_tokens))
+print("Abstract:", len(unique_clean_abstract_tokens))
+
+# Task 2.2 - Section B
+# Average unique tokens per document after cleaning
+
+df["clean_title_unique_count"] = df["clean_title_tokens"].apply(
+    lambda tokens: len(set(tokens))
+)
+
+df["clean_abstract_unique_count"] = df["clean_abstract_tokens"].apply(
+    lambda tokens: len(set(tokens))
+)
+
+avg_clean_title_unique = df["clean_title_unique_count"].mean()
+avg_clean_abstract_unique = df["clean_abstract_unique_count"].mean()
+
+print("\n--- Average Unique Tokens After Cleaning ---")
+
+print("Title:", round(avg_clean_title_unique, 2))
+print("Abstract:", round(avg_clean_abstract_unique, 2))
+# Task 2.2 - Section C
+# Token frequency after cleaning
+
+clean_title_freq = Counter(
+    token for tokens in df["clean_title_tokens"]
+    for token in tokens
+)
+
+clean_abstract_freq = Counter(
+    token for tokens in df["clean_abstract_tokens"]
+    for token in tokens
+)
+
+# Top 20 most frequent tokens after cleaning
+
+print("\n--- Top 20 Most Frequent Clean Title Tokens ---")
+
+for token, count in clean_title_freq.most_common(20):
+    print(f"{token}: {count}")
+
+print("\n--- Top 20 Most Frequent Clean Abstract Tokens ---")
+
+for token, count in clean_abstract_freq.most_common(20):
+    print(f"{token}: {count}")
+
+    # Top 20 least frequent tokens after cleaning
+
+clean_title_rare = sorted(
+    clean_title_freq.items(),
+    key=lambda x: (x[1], x[0])
+)[:20]
+
+clean_abstract_rare = sorted(
+    clean_abstract_freq.items(),
+    key=lambda x: (x[1], x[0])
+)[:20]
+
+print("\n--- Top 20 Least Frequent Clean Title Tokens ---")
+
+for token, count in clean_title_rare:
+    print(f"{token}: {count}")
+
+print("\n--- Top 20 Least Frequent Clean Abstract Tokens ---")
+
+for token, count in clean_abstract_rare:
+    print(f"{token}: {count}")
