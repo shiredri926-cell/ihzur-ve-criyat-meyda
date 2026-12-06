@@ -1,0 +1,268 @@
+{
+    "acid": [
+        "acids"
+    ],
+    "activity": [],
+    "age": [],
+    "agent": [],
+    "alpha": [],
+    "analysis": [],
+    "animal": [
+        "animalia",
+        "animals"
+    ],
+    "anti": [],
+    "antibody": [],
+    "associate": [],
+    "base": [],
+    "beta": [],
+    "bind": [],
+    "blood": [],
+    "brain": [
+        "encephalon"
+    ],
+    "breast": [
+        "breasts"
+    ],
+    "caenorhabditis": [
+        "caenorhabditides"
+    ],
+    "cancer": [
+        "cancers",
+        "malignancies",
+        "malignancy",
+        "malignant neoplasm",
+        "malignant neoplasms",
+        "neoplasm, malignant",
+        "neoplasms, malignant"
+    ],
+    "carcinoma": [
+        "carcinomas",
+        "epithelial neoplasm, malignant",
+        "epithelial neoplasms, malignant",
+        "epithelial tumor, malignant",
+        "epithelial tumors, malignant",
+        "epithelioma",
+        "epitheliomas",
+        "malignant epithelial neoplasm",
+        "malignant epithelial neoplasms",
+        "malignant epithelial tumor",
+        "malignant epithelial tumors",
+        "neoplasm, malignant epithelial",
+        "neoplasms, malignant epithelial",
+        "tumor, malignant epithelial"
+    ],
+    "cardiac": [],
+    "care": [],
+    "case": [],
+    "cause": [],
+    "cell": [],
+    "cerevisiae": [],
+    "change": [],
+    "characterization": [],
+    "clinical": [],
+    "compare": [],
+    "concentration": [],
+    "conclusion": [],
+    "conjugate": [],
+    "contain": [],
+    "control": [],
+    "damage": [],
+    "datum": [],
+    "day": [],
+    "decrease": [],
+    "demonstrate": [],
+    "dependent": [],
+    "determine": [],
+    "develop": [],
+    "development": [],
+    "different": [],
+    "disease": [
+        "diseases"
+    ],
+    "dna": [
+        "deoxyribonucleic acid"
+    ],
+    "early": [],
+    "effect": [],
+    "elegans": [],
+    "enzyme": [
+        "biocatalyst",
+        "biocatalysts",
+        "enzymes"
+    ],
+    "essential": [],
+    "evaluation": [],
+    "express": [],
+    "expression": [],
+    "factor": [],
+    "family": [
+        "families"
+    ],
+    "find": [],
+    "follow": [],
+    "form": [
+        "forms"
+    ],
+    "function": [
+        "physiology"
+    ],
+    "gene": [
+        "genes"
+    ],
+    "genetic": [],
+    "group": [],
+    "growth": [],
+    "health": [],
+    "heart": [
+        "hearts"
+    ],
+    "high": [],
+    "homeobox": [
+        "homeo box",
+        "homeo box sequence",
+        "homeo box sequences",
+        "homeo boxes",
+        "homeobox sequence",
+        "homeobox sequences",
+        "homeoboxes",
+        "sequence, homeo box",
+        "sequence, homeobox",
+        "sequences, homeo box",
+        "sequences, homeobox"
+    ],
+    "human": [
+        "homo sapiens",
+        "humans",
+        "man (taxonomy)",
+        "man, modern",
+        "modern man"
+    ],
+    "hypertension": [
+        "blood pressure, high",
+        "blood pressures, high",
+        "high blood pressure",
+        "high blood pressures"
+    ],
+    "identification": [],
+    "identify": [],
+    "include": [],
+    "increase": [],
+    "indicate": [],
+    "induce": [],
+    "inhibitor": [],
+    "involve": [],
+    "kinase": [
+        "kinases",
+        "phosphotransferase",
+        "phosphotransferases",
+        "transphosphorylase",
+        "transphosphorylases"
+    ],
+    "level": [],
+    "like": [],
+    "line": [],
+    "low": [],
+    "lung": [
+        "lungs"
+    ],
+    "mechanism": [],
+    "mediate": [],
+    "method": [],
+    "model": [],
+    "molecular": [],
+    "mouse": [
+        "mice",
+        "mus"
+    ],
+    "mutant": [],
+    "new": [],
+    "normal": [],
+    "novel": [],
+    "nude": [],
+    "observe": [],
+    "oxidative": [],
+    "pathway": [],
+    "patient": [],
+    "polymorphism": [],
+    "present": [],
+    "pressure": [
+        "pressures"
+    ],
+    "prostate": [
+        "prostates"
+    ],
+    "protein": [
+        "proteins"
+    ],
+    "rat": [],
+    "rate": [],
+    "receptor": [],
+    "region": [],
+    "regulate": [],
+    "regulation": [
+        "regulations"
+    ],
+    "relate": [],
+    "renal": [],
+    "repair": [],
+    "report": [
+        "reports"
+    ],
+    "require": [],
+    "response": [],
+    "result": [],
+    "risk": [
+        "risks"
+    ],
+    "role": [
+        "roles"
+    ],
+    "saccharomyces": [
+        "saccharomyce"
+    ],
+    "sequence": [],
+    "show": [],
+    "signal": [],
+    "significant": [],
+    "significantly": [],
+    "site": [],
+    "specific": [],
+    "stress": [],
+    "study": [],
+    "suggest": [],
+    "syndrome": [
+        "cluster, symptom",
+        "clusters, symptom",
+        "symptom cluster",
+        "symptom clusters",
+        "syndromes"
+    ],
+    "system": [],
+    "test": [],
+    "therapy": [],
+    "time": [],
+    "tissue": [],
+    "transcription": [],
+    "treat": [],
+    "treatment": [],
+    "tumor": [
+        "neoplasia",
+        "neoplasias",
+        "neoplasm",
+        "neoplasms",
+        "tumors"
+    ],
+    "type": [],
+    "ubiquitin": [
+        "apf-1",
+        "atp dependent proteolysis factor 1",
+        "atp-dependent proteolysis factor 1",
+        "high mobility protein 20",
+        "hmg-20"
+    ],
+    "vivo": [],
+    "xenograft": [],
+    "year": [],
+    "yeast": []
+}

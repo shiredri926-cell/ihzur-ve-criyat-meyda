@@ -1,6 +1,10 @@
 import pandas as pd
 import spacy
 from collections import Counter
+import requests
+import time
+import json
+
 
 # Load the documents
 df = pd.read_json("data/all_docs_9.jsonl", lines=True)
@@ -293,3 +297,562 @@ print("\n--- Top 20 Least Frequent Clean Abstract Tokens ---")
 
 for token, count in clean_abstract_rare:
     print(f"{token}: {count}")
+
+
+    # Task 2.3 - Linguistic Processing
+
+# Load the English language model
+nlp_model = spacy.load("en_core_web_sm")
+
+# Test lemmatization
+
+sample_text = "The researchers studied cells and genes in patients."
+
+doc = nlp_model(sample_text)
+
+print("\n--- Lemmatization Test ---")
+
+for token in doc:
+    print(f"{token.text} -> {token.lemma_}")
+
+    # Words and medical terms that should be preserved
+protected_words = {"no", "not", "without", "never"}
+protected_abbreviations = {"CA"}
+# Preserve medical terms and scientific names
+protected_medical_terms = {
+    "diabetes",
+    "elegans",
+    "saccharomyces"
+}
+
+
+# Linguistic processing function
+def linguistic_processing(text):
+
+    # Process the original text using the trained language model
+    doc = nlp_model(text)
+
+    # Initialize an empty list for processed tokens
+    processed_tokens = []
+
+    for token in doc:
+
+        # Remove whitespace and punctuation
+        if token.is_space or token.is_punct:
+            continue
+
+        # Remove URLs and email addresses
+        if token.like_url or token.like_email:
+            continue
+
+        # Preserve important medical abbreviations
+        if token.text in protected_abbreviations:
+            processed_tokens.append(token.text.lower())
+            continue
+
+        # Remove stop words while preserving negation words
+        if token.is_stop and token.text.lower() not in protected_words:
+            continue
+
+        # Preserve medical terms to prevent incorrect lemmatization
+        if token.text.lower() in protected_medical_terms:
+            lemma = token.text.lower()
+        else:
+            # Convert the token to its lowercase dictionary form
+            lemma = token.lemma_.lower()
+
+        # Add the processed token to the list
+        processed_tokens.append(lemma)
+
+    # Return the processed tokens
+    return processed_tokens
+
+# Apply linguistic processing
+print("\nProcessing titles...", flush=True)
+
+df["lemma_title_tokens"] = df["title"].apply(
+    linguistic_processing
+)
+
+print("Titles completed.", flush=True)
+
+print("\nProcessing abstracts...", flush=True)
+
+df["lemma_abstract_tokens"] = df["abstract"].apply(
+    linguistic_processing
+)
+
+print("Abstracts completed.", flush=True)
+# Display linguistic processing examples
+
+print("\n--- Linguistic Processing Examples ---")
+
+print("\nTitle after cleaning:")
+print(df["clean_title_tokens"].iloc[0])
+
+print("\nTitle after lemmatization:")
+print(df["lemma_title_tokens"].iloc[0])
+
+print("\nAbstract after cleaning:")
+print(df["clean_abstract_tokens"].iloc[0])
+
+print("\nAbstract after lemmatization:")
+print(df["lemma_abstract_tokens"].iloc[0])
+
+# Identify candidate terms for MeSH expansion
+
+# Calculate token frequencies after lemmatization
+lemma_title_freq = Counter(
+    token
+    for tokens in df["lemma_title_tokens"]
+    for token in tokens
+)
+
+lemma_abstract_freq = Counter(
+    token
+    for tokens in df["lemma_abstract_tokens"]
+    for token in tokens
+)
+
+# Select the 100 most frequent alphabetic title tokens
+title_candidates = [
+    word
+    for word, count in lemma_title_freq.most_common()
+    if word.isalpha()
+    and len(word) > 1
+    and word not in protected_words
+][:100]
+
+# Select the 100 most frequent alphabetic abstract tokens
+abstract_candidates = [
+    word
+    for word, count in lemma_abstract_freq.most_common()
+    if word.isalpha()
+    and len(word) > 1
+    and word not in protected_words
+][:100]
+
+# Combine both lists and remove duplicates
+mesh_candidates = sorted(
+    set(title_candidates + abstract_candidates)
+)
+
+# Display the selected terms
+print("\n--- MeSH Candidate Terms ---")
+
+print("Title candidates:", len(title_candidates))
+print("Abstract candidates:", len(abstract_candidates))
+print("Total unique candidates:", len(mesh_candidates))
+
+print("\nSelected terms:")
+print(mesh_candidates)
+
+# Save candidate terms to a JSON file
+with open("mesh_candidates.json", "w", encoding="utf-8") as file:
+    json.dump(mesh_candidates, file, indent=4)
+
+print("\nMeSH candidate terms saved successfully.")
+
+# Task 2.3 - MeSH Dictionary Normalization
+
+# Load the local MeSH dictionary
+with open("mesh_dictionary.json", "r", encoding="utf-8") as file:
+    mesh_dictionary = json.load(file)
+
+# Initialize a normalized dictionary
+normalized_mesh_dictionary = {}
+
+# Exclude terms with potentially misleading expansions
+excluded_terms = {
+    "function",
+    "family",
+    "form",
+    "saccharomyces"
+}
+
+# Normalize alternative terms
+for word, alternatives in mesh_dictionary.items():
+
+    if word not in mesh_candidates:
+        continue
+
+    if word in excluded_terms:
+        continue
+
+    normalized_alternatives = set()
+
+    for term in alternatives:
+
+        # Skip inverted expressions containing commas
+        if "," in term:
+            continue
+
+        # Apply linguistic processing
+        tokens = linguistic_processing(term)
+
+        # Represent multi-word expressions as a single token
+        normalized_term = "_".join(tokens)
+
+        # Exclude empty terms and the original word
+        if normalized_term and normalized_term != word:
+            normalized_alternatives.add(normalized_term)
+
+    # Store terms that have meaningful alternatives
+    if normalized_alternatives:
+        normalized_mesh_dictionary[word] = sorted(
+            normalized_alternatives
+        )
+
+
+# Remove problematic or redundant alternative terms
+excluded_alternatives = {
+    "caenorhabditide",
+    "epitheliomas",
+    "man_taxonomy",
+    "modern_man",
+    "neoplasms"
+}
+
+# Filter the normalized dictionary
+for word in list(normalized_mesh_dictionary):
+
+    normalized_mesh_dictionary[word] = [
+        term
+        for term in normalized_mesh_dictionary[word]
+        if term not in excluded_alternatives
+    ]
+
+    # Remove entries without remaining alternatives
+    if not normalized_mesh_dictionary[word]:
+        del normalized_mesh_dictionary[word]
+
+# Task 2.3 - MeSH Vocabulary Expansion
+
+# Expand document tokens using the normalized MeSH dictionary
+def expand_with_mesh(tokens):
+
+    # Preserve the original tokens and their frequencies
+    expanded_tokens = tokens.copy()
+
+    # Track terms already present in the document
+    existing_tokens = set(tokens)
+
+    # Search for alternatives for each original token
+    for token in tokens:
+
+        alternatives = normalized_mesh_dictionary.get(token, [])
+
+        for alternative in alternatives:
+
+            # Add each new alternative only once per document field
+            if alternative not in existing_tokens:
+
+                expanded_tokens.append(alternative)
+
+                existing_tokens.add(alternative)
+
+    return expanded_tokens
+
+
+# Apply MeSH expansion to titles
+df["mesh_title_tokens"] = df["lemma_title_tokens"].apply(
+    expand_with_mesh
+)
+
+# Apply MeSH expansion to abstracts
+df["mesh_abstract_tokens"] = df["lemma_abstract_tokens"].apply(
+    expand_with_mesh
+)
+
+# Display examples before and after MeSH expansion
+print("\n--- MeSH Vocabulary Expansion Examples ---")
+
+print("\nTitle before expansion:")
+print(df["lemma_title_tokens"].iloc[0])
+
+print("\nTitle after expansion:")
+print(df["mesh_title_tokens"].iloc[0])
+
+print("\nAbstract before expansion:")
+print(df["lemma_abstract_tokens"].iloc[0])
+
+print("\nAbstract after expansion:")
+print(df["mesh_abstract_tokens"].iloc[0])
+
+# Display the normalized dictionary
+print("\n--- Normalized MeSH Dictionary ---")
+
+for word, alternatives in normalized_mesh_dictionary.items():
+    print(f"{word}: {alternatives}")
+
+print("\nTerms before normalization:",
+      sum(bool(terms) for terms in mesh_dictionary.values()))
+
+print("Terms after normalization and filtering:",
+      len(normalized_mesh_dictionary))
+
+# Task 2.3 - Section A
+# Total unique tokens after linguistic processing and MeSH expansion
+
+unique_mesh_title_tokens = set(
+    token for tokens in df["mesh_title_tokens"]
+    for token in tokens
+)
+
+unique_mesh_abstract_tokens = set(
+    token for tokens in df["mesh_abstract_tokens"]
+    for token in tokens
+)
+
+print("\n--- Total Unique Tokens After MeSH Expansion ---")
+
+print("Title:", len(unique_mesh_title_tokens))
+print("Abstract:", len(unique_mesh_abstract_tokens))
+
+# Task 2.3 - Section B
+# Average unique tokens per document after MeSH expansion
+
+df["mesh_title_unique_count"] = df["mesh_title_tokens"].apply(
+    lambda tokens: len(set(tokens))
+)
+
+df["mesh_abstract_unique_count"] = df["mesh_abstract_tokens"].apply(
+    lambda tokens: len(set(tokens))
+)
+
+avg_mesh_title_unique = df["mesh_title_unique_count"].mean()
+avg_mesh_abstract_unique = df["mesh_abstract_unique_count"].mean()
+
+print("\n--- Average Unique Tokens After MeSH Expansion ---")
+
+print("Title:", round(avg_mesh_title_unique, 2))
+print("Abstract:", round(avg_mesh_abstract_unique, 2))
+
+# Task 2.3 - Section C
+# Token frequency after MeSH expansion
+
+mesh_title_freq = Counter(
+    token for tokens in df["mesh_title_tokens"]
+    for token in tokens
+)
+
+mesh_abstract_freq = Counter(
+    token for tokens in df["mesh_abstract_tokens"]
+    for token in tokens
+)
+
+# Top 20 most frequent tokens
+
+print("\n--- Top 20 Most Frequent MeSH Title Tokens ---")
+
+for token, count in mesh_title_freq.most_common(20):
+    print(f"{token}: {count}")
+
+print("\n--- Top 20 Most Frequent MeSH Abstract Tokens ---")
+
+for token, count in mesh_abstract_freq.most_common(20):
+    print(f"{token}: {count}")
+
+
+# Top 20 least frequent tokens
+
+mesh_title_rare = sorted(
+    mesh_title_freq.items(),
+    key=lambda x: (x[1], x[0])
+)[:20]
+
+mesh_abstract_rare = sorted(
+    mesh_abstract_freq.items(),
+    key=lambda x: (x[1], x[0])
+)[:20]
+
+print("\n--- Top 20 Least Frequent MeSH Title Tokens ---")
+
+for token, count in mesh_title_rare:
+    print(f"{token}: {count}")
+
+print("\n--- Top 20 Least Frequent MeSH Abstract Tokens ---")
+
+for token, count in mesh_abstract_rare:
+    print(f"{token}: {count}")
+
+
+# Intermediate statistics after linguistic processing
+print("\n--- Statistics After Lemmatization ---")
+
+# Total unique tokens
+print("Unique title tokens:", len(lemma_title_freq))
+print("Unique abstract tokens:", len(lemma_abstract_freq))
+
+# Average unique tokens per document
+avg_lemma_title = df["lemma_title_tokens"].apply(
+    lambda tokens: len(set(tokens))
+).mean()
+
+avg_lemma_abstract = df["lemma_abstract_tokens"].apply(
+    lambda tokens: len(set(tokens))
+).mean()
+
+print("Average unique title tokens:", round(avg_lemma_title, 2))
+print("Average unique abstract tokens:", round(avg_lemma_abstract, 2))
+
+# Measure the number of tokens added by MeSH
+title_added = (
+    df["mesh_title_tokens"].apply(len)
+    - df["lemma_title_tokens"].apply(len)
+)
+
+abstract_added = (
+    df["mesh_abstract_tokens"].apply(len)
+    - df["lemma_abstract_tokens"].apply(len)
+)
+
+print("\n--- MeSH Expansion Impact ---")
+
+print("Total tokens added to titles:", title_added.sum())
+print("Total tokens added to abstracts:", abstract_added.sum())
+
+print("Titles expanded:", (title_added > 0).sum())
+print("Abstracts expanded:", (abstract_added > 0).sum())
+
+
+# # Task 2.3 - MeSH Vocabulary Expansion
+
+# # MeSH API endpoint
+# mesh_url = "https://id.nlm.nih.gov/mesh/lookup/descriptor"
+
+# # Search parameters
+# params = {
+#     "label": "hypertension",
+#     "match": "exact",
+#     "limit": 10
+# }
+
+# # Send a request to the MeSH API
+# response = requests.get(mesh_url, params=params, timeout=30)
+
+# # Check if the request was successful
+# response.raise_for_status()
+
+# # Convert the response to JSON
+# mesh_results = response.json()
+
+# # Display the results
+# print("\n--- MeSH API Test ---")
+# print(mesh_results)
+
+# # Retrieve MeSH descriptor details
+
+# mesh_details_url = "https://id.nlm.nih.gov/mesh/lookup/details"
+
+# # Extract the descriptor ID from the search result
+# descriptor_id = mesh_results[0]["resource"].split("/")[-1]
+
+# # Define request parameters
+# details_params = {
+#     "descriptor": descriptor_id,
+#     "includes": "terms"
+# }
+
+# # Send a request to retrieve descriptor details
+# details_response = requests.get(
+#     mesh_details_url,
+#     params=details_params,
+#     timeout=30
+# )
+
+# # Check if the request was successful
+# details_response.raise_for_status()
+
+# # Convert the response to JSON
+# mesh_details = details_response.json()
+
+# # Display the descriptor details
+# print("\n--- MeSH Descriptor Details ---")
+# print(mesh_details)
+
+# # Function to retrieve alternative MeSH terms
+# # Function to retrieve alternative MeSH terms
+# def get_mesh_terms(word):
+
+#     # Try the request up to three times
+#     for attempt in range(3):
+
+#         try:
+#             # Search for an exact descriptor match
+#             response = requests.get(
+#                 mesh_url,
+#                 params={
+#                     "label": word,
+#                     "match": "exact",
+#                     "limit": 10
+#                 },
+#                 timeout=30
+#             )
+
+#             response.raise_for_status()
+#             results = response.json()
+
+#             # Return an empty list if no descriptor is found
+#             if not results:
+#                 return []
+
+#             # Extract the descriptor ID
+#             descriptor_id = results[0]["resource"].split("/")[-1]
+
+#             # Retrieve descriptor details
+#             details_response = requests.get(
+#                 mesh_details_url,
+#                 params={
+#                     "descriptor": descriptor_id,
+#                     "includes": "terms"
+#                 },
+#                 timeout=30
+#             )
+
+#             details_response.raise_for_status()
+#             details = details_response.json()
+
+#             # Extract alternative terms
+#             alternative_terms = []
+
+#             for term in details.get("terms", []):
+#                 if not term["preferred"]:
+#                     alternative_terms.append(term["label"].lower())
+
+#             return alternative_terms
+
+#         except requests.exceptions.RequestException as error:
+
+#             # Display the connection error
+#             print(f"Attempt {attempt + 1} failed for {word}: {error}")
+
+#             # Wait before retrying
+#             if attempt < 2:
+#                 time.sleep(3)
+
+#     # Return None if all attempts fail
+#     return None
+
+
+# # Test official MeSH descriptor labels
+# test_words = [
+#     "hypertension",
+#     "neoplasms",
+#     "diabetes mellitus",
+#     "proteins",
+#     "ubiquitin"
+# ]
+
+# print("\n--- MeSH Expansion Test ---")
+
+# for word in test_words:
+
+#     print(f"Searching for: {word}", flush=True)
+
+#     terms = get_mesh_terms(word)
+
+#     print(f"{word}: {terms}")
+
+#     # Add a delay between requests
+#     time.sleep(1)
