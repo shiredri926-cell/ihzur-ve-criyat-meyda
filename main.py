@@ -856,3 +856,72 @@ print("Abstracts expanded:", (abstract_added > 0).sum())
 
 #     # Add a delay between requests
 #     time.sleep(1)
+
+# Task 2.4 - Unique Token Distribution
+
+import matplotlib.pyplot as plt
+
+# Histogram of unique tokens in titles
+plt.figure(figsize=(10, 6))
+plt.hist(df["mesh_title_unique_count"],
+         bins=range(0, int(df["mesh_title_unique_count"].max()) + 2),
+         align="left", edgecolor="black")
+plt.title("Distribution of Unique Tokens in Titles")
+plt.xlabel("Number of Unique Tokens")
+plt.ylabel("Number of Documents")
+plt.tight_layout()
+plt.show()
+
+# Histogram of unique tokens in abstracts
+plt.figure(figsize=(10, 6))
+plt.hist(df["mesh_abstract_unique_count"],
+         bins=range(0, int(df["mesh_abstract_unique_count"].max()) + 2),
+         align="left", edgecolor="black")
+plt.title("Distribution of Unique Tokens in Abstracts")
+plt.xlabel("Number of Unique Tokens")
+plt.ylabel("Number of Documents")
+plt.tight_layout()
+plt.show()
+
+
+# Analysis of extreme cases
+
+def analyze_extremes(data, field, label):
+    print(f"\n--- {label} ---")
+
+    for _, row in data.iterrows():
+        before = set(row[f"lemma_{field}_tokens"])
+        after = set(row[f"mesh_{field}_tokens"])
+
+        print("\nDocument ID:", row["doc_id"])
+        print("Original text:", row[field])
+        print("Unique tokens before MeSH:", len(before))
+        print("Unique tokens after MeSH:", len(after))
+        print("New unique MeSH tokens:", sorted(after - before))
+        print("-" * 60)
+
+
+analyze_extremes(
+    df.nsmallest(5, "mesh_title_unique_count"),
+    "title", "Titles with the fewest unique tokens"
+)
+
+analyze_extremes(
+    df.nlargest(5, "mesh_title_unique_count"),
+    "title", "Titles with the most unique tokens"
+)
+
+non_empty_abstracts = df[df["mesh_abstract_unique_count"] > 0]
+
+analyze_extremes(
+    non_empty_abstracts.nsmallest(5, "mesh_abstract_unique_count"),
+    "abstract", "Abstracts with the fewest unique tokens"
+)
+
+analyze_extremes(
+    df.nlargest(5, "mesh_abstract_unique_count"),
+    "abstract", "Abstracts with the most unique tokens"
+)
+
+print("\nAbstracts with zero unique tokens:",
+      (df["mesh_abstract_unique_count"] == 0).sum())
