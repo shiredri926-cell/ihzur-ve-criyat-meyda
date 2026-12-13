@@ -859,6 +859,8 @@ print("Abstracts expanded:", (abstract_added > 0).sum())
 
 # Task 2.4 - Unique Token Distribution
 
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 # Histogram of unique tokens in titles
@@ -870,7 +872,8 @@ plt.title("Distribution of Unique Tokens in Titles")
 plt.xlabel("Number of Unique Tokens")
 plt.ylabel("Number of Documents")
 plt.tight_layout()
-plt.show()
+plt.savefig("histogram_titles.png", dpi=300)
+plt.close()
 
 # Histogram of unique tokens in abstracts
 plt.figure(figsize=(10, 6))
@@ -881,8 +884,8 @@ plt.title("Distribution of Unique Tokens in Abstracts")
 plt.xlabel("Number of Unique Tokens")
 plt.ylabel("Number of Documents")
 plt.tight_layout()
-plt.show()
-
+plt.savefig("histogram_abstracts.png", dpi=300)
+plt.close()
 
 # Analysis of extreme cases
 
@@ -925,3 +928,30 @@ analyze_extremes(
 
 print("\nAbstracts with zero unique tokens:",
       (df["mesh_abstract_unique_count"] == 0).sum())
+
+      # Descriptive statistics for unique token distributions
+
+print("\n--- Title Distribution Statistics ---")
+print(df["mesh_title_unique_count"].describe())
+
+print("\n--- Abstract Distribution Statistics ---")
+print(df["mesh_abstract_unique_count"].describe())
+
+print("\nMost common title unique token count:")
+print(df["mesh_title_unique_count"].mode().tolist())
+
+print("\nMost common non-zero abstract unique token count:")
+print(non_empty_abstracts["mesh_abstract_unique_count"].mode().tolist())
+
+# Statistics for abstracts with positive token counts
+
+print("\n--- Non-Empty Abstract Statistics ---")
+
+print("Number of non-empty abstracts:",
+      len(non_empty_abstracts))
+
+print("Average unique tokens:",
+      round(non_empty_abstracts["mesh_abstract_unique_count"].mean(), 2))
+
+print("Number of originally empty abstracts:",
+      df["abstract"].str.strip().eq("").sum())
