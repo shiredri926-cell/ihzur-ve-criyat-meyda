@@ -955,3 +955,178 @@ print("Average unique tokens:",
 
 print("Number of originally empty abstracts:",
       df["abstract"].str.strip().eq("").sum())
+
+
+      # Boolean Retrieval - Evaluation of Preprocessing Stages
+
+# Load queries and relevance judgments
+queries_df = pd.read_json("data/queries_9.jsonl", lines=True)
+qrel_df = pd.read_json("data/qrel_9.jsonl", lines=True)
+
+# Preprocess queries using the same methods as documents
+
+queries_df["query_tokens"] = queries_df["title"].apply(tokenize)
+
+queries_df["clean_query_tokens"] = queries_df["title"].apply(clean_text)
+
+queries_df["lemma_query_tokens"] = queries_df["title"].apply(
+    linguistic_processing
+)
+
+
+
+# Boolean Retrieval Model
+
+def boolean_retrieval(query_tokens, title_col, abstract_col,
+                      operator="AND", use_mesh=False):
+
+    retrieved_docs = set()
+
+    if not query_tokens:
+        return retrieved_docs
+
+    # Create groups of query terms and their MeSH alternatives
+    query_groups = []
+
+    for token in query_tokens:
+        alternatives = {token}
+
+        if use_mesh:
+            alternatives.update(
+                normalized_mesh_dictionary.get(token, [])
+            )
+
+        query_groups.append(alternatives)
+
+    # Search each document
+    for _, row in df.iterrows():
+
+        document_tokens = (
+            set(row[title_col]) | set(row[abstract_col])
+        )
+
+        matches = [
+            bool(group & document_tokens)
+            for group in query_groups
+        ]
+
+        if operator == "AND":
+            match = all(matches)
+        elif operator == "OR":
+            match = any(matches)
+        else:
+            raise ValueError("Unsupported Boolean operator")
+
+        if match:
+            retrieved_docs.add(str(row["doc_id"]))
+
+    return retrieved_docs
+
+
+    # Evaluation Metrics
+
+def evaluate_retrieval(retrieved_docs, relevant_docs):
+
+    retrieved_docs = set(map(str, retrieved_docs))
+    relevant_docs = set(map(str, relevant_docs))
+
+    true_positives = len(retrieved_docs & relevant_docs)
+
+    precision = (
+        true_positives / len(retrieved_docs)
+        if retrieved_docs else 0
+    )
+
+    recall = (
+        true_positives / len(relevant_docs)
+        if relevant_docs else 0
+    )
+
+    f1 = (
+        2 * precision * recall / (precision + recall)
+        if precision + recall > 0 else 0
+    )
+
+    return precision, recall, f1
+
+
+    # Evaluate all preprocessing stages
+
+stages = {
+    "Tokenization": (
+        "query_tokens",
+        "title_tokens",
+        "abstract_tokens"
+    ),
+    "Text Cleaning": (
+        "clean_query_tokens",
+        "clean_title_tokens",
+        "clean_abstract_tokens"
+    ),
+    "Lemmatization": (
+        "lemma_query_tokens",
+        "lemma_title_tokens",
+        "lemma_abstract_tokens"
+    ),
+    "MeSH Expansion": (
+        "lemma_query_tokens",
+        "mesh_title_tokens",
+        "mesh_abstract_tokens"
+    )
+}
+
+results = []
+
+for _, query in queries_df.iterrows():
+
+    query_id = str(query["query_id"])
+
+    relevant_docs = qrel_df.loc[
+        qrel_df["query_id"].astype(str) == query_id,
+        "rel_docs"
+    ].iloc[0]
+
+    for stage, columns in stages.items():
+
+        query_col, title_col, abstract_col = columns
+
+        for operator in ["AND", "OR"]:
+
+            retrieved = boolean_retrieval(
+                query[query_col],
+                title_col,
+                abstract_col,
+                operator=operator,
+                use_mesh=(stage == "MeSH Expansion")
+            )
+
+            precision, recall, f1 = evaluate_retrieval(
+                retrieved, relevant_docs
+            )
+
+            results.append({
+                "Query ID": query_id,
+                "Stage": stage,
+                "Operator": operator,
+                "Retrieved": len(retrieved),
+                "Relevant": len(set(relevant_docs)),
+                "Precision": precision,
+                "Recall": recall,
+                "F1-score": f1
+            })
+
+results_df = pd.DataFrame(results)
+
+print("\n--- Evaluation Results for All Stages ---")
+print(results_df.round(4).to_string(index=False))
+
+# Average evaluation metrics across all queries
+
+summary_df = results_df.groupby(
+    ["Stage", "Operator"],
+    sort=False
+)[["Precision", "Recall", "F1-score"]].mean().reset_index()
+
+print("\n--- Average Evaluation Results ---")
+print(summary_df.round(4).to_string(index=False))
+
