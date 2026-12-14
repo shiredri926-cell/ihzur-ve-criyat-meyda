@@ -1,9 +1,25 @@
 import pandas as pd
 import spacy
 from collections import Counter
-import requests
-import time
 import json
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+# ============================================================
+# Information Retrieval and Data Mining 
+# Final Project - Part A
+# Authors: Shir Edri and Ravid Ben Hamo
+#
+# Project stages:
+# 1. Data loading and quality assessment
+# 2. Tokenization
+# 3. Text cleaning
+# 4. Linguistic processing and MeSH expansion
+# 5. Unique token distribution and extreme case analysis
+# 6. Boolean retrieval and performance evaluation
+# ============================================================
 
 
 # Load the documents
@@ -16,8 +32,9 @@ print(df.head())
 print(df.shape)
 
 # Display general information
-df.info()# Data quality checks
+df.info()
 
+# Data quality checks
 print("\n--- Data Quality Checks ---")
 
 # Missing values
@@ -52,7 +69,9 @@ print("Total documents:", len(df))
 print("Duplicate document IDs:", df["doc_id"].duplicated().sum())
 print("Empty abstracts:", df["abstract"].str.strip().eq("").sum())
 
+# ============================================================
 # Task 2.1 - Tokenization
+# ============================================================
 
 # Initialize an English tokenizer
 nlp = spacy.blank("en")
@@ -81,9 +100,11 @@ print(df["abstract"].iloc[0])
 print("\nAbstract tokens:")
 print(df["abstract_tokens"].iloc[0])
 
+# ============================================================
 # Task 2.1 - Section A
-# Total unique tokens in the corpus
+# ============================================================
 
+# Total unique tokens in the corpus
 unique_title_tokens = set(
     token for tokens in df["title_tokens"]
     for token in tokens
@@ -99,9 +120,11 @@ print("\n--- Total Unique Tokens ---")
 print("Title:", len(unique_title_tokens))
 print("Abstract:", len(unique_abstract_tokens))
 
+# ============================================================
 # Task 2.1 - Section B
-# Average unique tokens per document
+# ============================================================
 
+# Average unique tokens per document
 df["title_unique_count"] = df["title_tokens"].apply(
     lambda tokens: len(set(tokens))
 )
@@ -118,10 +141,11 @@ print("\n--- Average Unique Tokens Per Document ---")
 print("Title:", round(avg_title_unique, 2))
 print("Abstract:", round(avg_abstract_unique, 2))
 
-
+# ============================================================
 # Task 2.1 - Section C
-# Token frequency in the corpus
+# ============================================================
 
+# Token frequency in the corpus
 title_freq = Counter(
     token for tokens in df["title_tokens"]
     for token in tokens
@@ -165,8 +189,9 @@ print("\n--- Top 20 Least Frequent Abstract Tokens ---")
 for token, count in abstract_rare:
     print(f"{token}: {count}")
 
-
+# ============================================================
     # Task 2.2 - Text Cleaning
+# ============================================================
 
 def clean_text(text):
     doc = nlp(text)
@@ -215,7 +240,10 @@ print(df["abstract_tokens"].iloc[0])
 print("\nAbstract after cleaning:")
 print(df["clean_abstract_tokens"].iloc[0])
 
+# ============================================================
 # Task 2.2 - Section A
+# ============================================================
+
 # Total unique tokens after cleaning
 
 unique_clean_title_tokens = set(
@@ -233,7 +261,10 @@ print("\n--- Total Unique Tokens After Cleaning ---")
 print("Title:", len(unique_clean_title_tokens))
 print("Abstract:", len(unique_clean_abstract_tokens))
 
+# ============================================================
 # Task 2.2 - Section B
+# ============================================================
+
 # Average unique tokens per document after cleaning
 
 df["clean_title_unique_count"] = df["clean_title_tokens"].apply(
@@ -251,7 +282,11 @@ print("\n--- Average Unique Tokens After Cleaning ---")
 
 print("Title:", round(avg_clean_title_unique, 2))
 print("Abstract:", round(avg_clean_abstract_unique, 2))
+
+# ============================================================
 # Task 2.2 - Section C
+# ============================================================
+
 # Token frequency after cleaning
 
 clean_title_freq = Counter(
@@ -298,26 +333,17 @@ print("\n--- Top 20 Least Frequent Clean Abstract Tokens ---")
 for token, count in clean_abstract_rare:
     print(f"{token}: {count}")
 
-
+# ============================================================
     # Task 2.3 - Linguistic Processing
+# ============================================================
 
 # Load the English language model
 nlp_model = spacy.load("en_core_web_sm")
 
-# Test lemmatization
-
-sample_text = "The researchers studied cells and genes in patients."
-
-doc = nlp_model(sample_text)
-
-print("\n--- Lemmatization Test ---")
-
-for token in doc:
-    print(f"{token.text} -> {token.lemma_}")
-
-    # Words and medical terms that should be preserved
+# Words and medical terms that should be preserved
 protected_words = {"no", "not", "without", "never"}
 protected_abbreviations = {"CA"}
+
 # Preserve medical terms and scientific names
 protected_medical_terms = {
     "diabetes",
@@ -453,7 +479,9 @@ with open("mesh_candidates.json", "w", encoding="utf-8") as file:
 
 print("\nMeSH candidate terms saved successfully.")
 
+# ============================================================
 # Task 2.3 - MeSH Dictionary Normalization
+# ============================================================
 
 # Load the local MeSH dictionary
 with open("mesh_dictionary.json", "r", encoding="utf-8") as file:
@@ -526,7 +554,9 @@ for word in list(normalized_mesh_dictionary):
     if not normalized_mesh_dictionary[word]:
         del normalized_mesh_dictionary[word]
 
+# ============================================================
 # Task 2.3 - MeSH Vocabulary Expansion
+# ============================================================
 
 # Expand document tokens using the normalized MeSH dictionary
 def expand_with_mesh(tokens):
@@ -591,7 +621,10 @@ print("\nTerms before normalization:",
 print("Terms after normalization and filtering:",
       len(normalized_mesh_dictionary))
 
+# ============================================================
 # Task 2.3 - Section A
+# ============================================================
+
 # Total unique tokens after linguistic processing and MeSH expansion
 
 unique_mesh_title_tokens = set(
@@ -609,7 +642,10 @@ print("\n--- Total Unique Tokens After MeSH Expansion ---")
 print("Title:", len(unique_mesh_title_tokens))
 print("Abstract:", len(unique_mesh_abstract_tokens))
 
+# ============================================================
 # Task 2.3 - Section B
+# ============================================================
+
 # Average unique tokens per document after MeSH expansion
 
 df["mesh_title_unique_count"] = df["mesh_title_tokens"].apply(
@@ -628,7 +664,10 @@ print("\n--- Average Unique Tokens After MeSH Expansion ---")
 print("Title:", round(avg_mesh_title_unique, 2))
 print("Abstract:", round(avg_mesh_abstract_unique, 2))
 
+# ============================================================
 # Task 2.3 - Section C
+# ============================================================
+
 # Token frequency after MeSH expansion
 
 mesh_title_freq = Counter(
@@ -715,153 +754,9 @@ print("Total tokens added to abstracts:", abstract_added.sum())
 print("Titles expanded:", (title_added > 0).sum())
 print("Abstracts expanded:", (abstract_added > 0).sum())
 
-
-# # Task 2.3 - MeSH Vocabulary Expansion
-
-# # MeSH API endpoint
-# mesh_url = "https://id.nlm.nih.gov/mesh/lookup/descriptor"
-
-# # Search parameters
-# params = {
-#     "label": "hypertension",
-#     "match": "exact",
-#     "limit": 10
-# }
-
-# # Send a request to the MeSH API
-# response = requests.get(mesh_url, params=params, timeout=30)
-
-# # Check if the request was successful
-# response.raise_for_status()
-
-# # Convert the response to JSON
-# mesh_results = response.json()
-
-# # Display the results
-# print("\n--- MeSH API Test ---")
-# print(mesh_results)
-
-# # Retrieve MeSH descriptor details
-
-# mesh_details_url = "https://id.nlm.nih.gov/mesh/lookup/details"
-
-# # Extract the descriptor ID from the search result
-# descriptor_id = mesh_results[0]["resource"].split("/")[-1]
-
-# # Define request parameters
-# details_params = {
-#     "descriptor": descriptor_id,
-#     "includes": "terms"
-# }
-
-# # Send a request to retrieve descriptor details
-# details_response = requests.get(
-#     mesh_details_url,
-#     params=details_params,
-#     timeout=30
-# )
-
-# # Check if the request was successful
-# details_response.raise_for_status()
-
-# # Convert the response to JSON
-# mesh_details = details_response.json()
-
-# # Display the descriptor details
-# print("\n--- MeSH Descriptor Details ---")
-# print(mesh_details)
-
-# # Function to retrieve alternative MeSH terms
-# # Function to retrieve alternative MeSH terms
-# def get_mesh_terms(word):
-
-#     # Try the request up to three times
-#     for attempt in range(3):
-
-#         try:
-#             # Search for an exact descriptor match
-#             response = requests.get(
-#                 mesh_url,
-#                 params={
-#                     "label": word,
-#                     "match": "exact",
-#                     "limit": 10
-#                 },
-#                 timeout=30
-#             )
-
-#             response.raise_for_status()
-#             results = response.json()
-
-#             # Return an empty list if no descriptor is found
-#             if not results:
-#                 return []
-
-#             # Extract the descriptor ID
-#             descriptor_id = results[0]["resource"].split("/")[-1]
-
-#             # Retrieve descriptor details
-#             details_response = requests.get(
-#                 mesh_details_url,
-#                 params={
-#                     "descriptor": descriptor_id,
-#                     "includes": "terms"
-#                 },
-#                 timeout=30
-#             )
-
-#             details_response.raise_for_status()
-#             details = details_response.json()
-
-#             # Extract alternative terms
-#             alternative_terms = []
-
-#             for term in details.get("terms", []):
-#                 if not term["preferred"]:
-#                     alternative_terms.append(term["label"].lower())
-
-#             return alternative_terms
-
-#         except requests.exceptions.RequestException as error:
-
-#             # Display the connection error
-#             print(f"Attempt {attempt + 1} failed for {word}: {error}")
-
-#             # Wait before retrying
-#             if attempt < 2:
-#                 time.sleep(3)
-
-#     # Return None if all attempts fail
-#     return None
-
-
-# # Test official MeSH descriptor labels
-# test_words = [
-#     "hypertension",
-#     "neoplasms",
-#     "diabetes mellitus",
-#     "proteins",
-#     "ubiquitin"
-# ]
-
-# print("\n--- MeSH Expansion Test ---")
-
-# for word in test_words:
-
-#     print(f"Searching for: {word}", flush=True)
-
-#     terms = get_mesh_terms(word)
-
-#     print(f"{word}: {terms}")
-
-#     # Add a delay between requests
-#     time.sleep(1)
-
+# ============================================================
 # Task 2.4 - Unique Token Distribution
-
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
+# ============================================================
 
 # Histogram of unique tokens in titles
 plt.figure(figsize=(10, 6))
@@ -962,6 +857,22 @@ print("Number of originally empty abstracts:",
 # Load queries and relevance judgments
 queries_df = pd.read_json("data/queries_9.jsonl", lines=True)
 qrel_df = pd.read_json("data/qrel_9.jsonl", lines=True)
+
+# Verify that relevant documents exist in the corpus
+
+corpus_ids = set(df["doc_id"].astype(str))
+
+print("\n--- Relevance Judgments Validation ---")
+
+for _, row in qrel_df.iterrows():
+
+    relevant_ids = set(map(str, row["rel_docs"]))
+    missing_ids = relevant_ids - corpus_ids
+
+    print("Query ID:", row["query_id"])
+    print("Relevant documents:", len(relevant_ids))
+    print("Relevant documents missing from corpus:",
+          len(missing_ids))
 
 # Preprocess queries using the same methods as documents
 
@@ -1130,3 +1041,32 @@ summary_df = results_df.groupby(
 print("\n--- Average Evaluation Results ---")
 print(summary_df.round(4).to_string(index=False))
 
+# Verify whether MeSH changes the retrieved document sets
+
+print("\n--- MeSH Retrieval Comparison ---")
+
+for _, query in queries_df.iterrows():
+
+    for operator in ["AND", "OR"]:
+
+        before_mesh = boolean_retrieval(
+            query["lemma_query_tokens"],
+            "lemma_title_tokens",
+            "lemma_abstract_tokens",
+            operator=operator,
+            use_mesh=False
+        )
+
+        after_mesh = boolean_retrieval(
+            query["lemma_query_tokens"],
+            "mesh_title_tokens",
+            "mesh_abstract_tokens",
+            operator=operator,
+            use_mesh=True
+        )
+
+        print("\nQuery ID:", query["query_id"])
+        print("Operator:", operator)
+        print("Added documents:", len(after_mesh - before_mesh))
+        print("Removed documents:", len(before_mesh - after_mesh))
+        print("Identical results:", before_mesh == after_mesh)
